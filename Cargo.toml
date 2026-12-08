@@ -1,6 +1,6 @@
 [package]
 name = "windows-zones"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.56"
 description = "Windows time zone names, as Outlook, Exchange and Microsoft Graph write them, to IANA names: CLDR's territory-001 table, no_std, no dependencies."

@@ -29,6 +29,11 @@
 //! zone's rules, so the representative tells the right time; it is not a statement of where the
 //! person is.
 //!
+//! The zone is given under the name the IANA database uses now (`Asia/Kolkata`, `Europe/Kyiv`),
+//! not the older spelling CLDR keeps for some representatives (`Asia/Calcutta`, `Europe/Kiev`).
+//! The older names survive in the IANA database only as links, and some systems leave those out
+//! (Debian's and Ubuntu's `tzdata` without `tzdata-legacy`).
+//!
 //! # Matching
 //!
 //! [`iana`] matches the name exactly, as Windows writes it, case included. It does not strip the
@@ -110,6 +115,26 @@ mod tests {
         }
         assert_eq!(iana("Mars Standard Time"), None);
         assert_eq!(iana("pacific standard time"), None);
+    }
+
+    #[test]
+    fn zones_are_named_as_the_iana_database_names_them_now() {
+        assert_eq!(iana("India Standard Time"), Some("Asia/Kolkata"));
+        assert_eq!(iana("FLE Standard Time"), Some("Europe/Kyiv"));
+        assert_eq!(iana("Nepal Standard Time"), Some("Asia/Kathmandu"));
+        for old in [
+            "Asia/Calcutta",
+            "Europe/Kiev",
+            "Asia/Katmandu",
+            "Asia/Rangoon",
+            "America/Godthab",
+        ] {
+            assert!(
+                WINDOWS_ZONES.iter().all(|(_, iana)| *iana != old),
+                "{}",
+                old
+            );
+        }
     }
 
     #[test]

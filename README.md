@@ -21,7 +21,7 @@ Outlook, Exchange and Microsoft Graph name time zones the Windows way (`Pacific 
 
 ```toml
 [dependencies]
-windows-zones = "0.1"
+windows-zones = "0.2"
 ```
 
 ```rust
@@ -59,6 +59,10 @@ One Windows zone can cover several IANA zones (`W. Europe Standard Time` is Berl
 Rome, Stockholm and more). CLDR names one as the representative in its `territory="001"` row, and
 that is the zone `iana` returns. They all share the Windows zone's rules, so the answer tells the
 right time; it is not a statement of where the person is.
+
+The zone is given under the name the IANA database uses now (`Asia/Kolkata`, `Europe/Kyiv`), not
+the older spelling CLDR keeps for some representatives (`Asia/Calcutta`, `Europe/Kiev`), which
+survives only as a link that some systems leave out.
 
 Names are matched exactly as Windows writes them. Prefixes some producers add
 (`tzone://Microsoft/`) and display names (`(UTC-08:00) Pacific Time (US & Canada)`) are not
