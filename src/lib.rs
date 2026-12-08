@@ -1,26 +1,82 @@
-//! Windows time zone names, as Outlook, Exchange and Microsoft Graph write them (`Pacific Standard
-//! Time`), to the IANA names the rest of the world uses (`America/Los_Angeles`): an iCalendar
-//! `TZID` from Outlook, a Graph event's `timeZone`, a Windows registry key.
+//! Windows time zone names to IANA time zone names.
 //!
-//! The table is CLDR's `windowsZones.xml`, one row per Windows zone: its `territory="001"` mapping,
-//! the zone CLDR names as that Windows zone's representative. No dependencies, `no_std`.
+//! Outlook, Exchange, Microsoft Graph and the Windows registry name time zones their own way:
+//! `Pacific Standard Time`, `W. Europe Standard Time`, `Tokyo Standard Time`. Everything else —
+//! the IANA tz database, and the libraries built on it such as `jiff`, `chrono-tz` and `time-tz` —
+//! knows `America/Los_Angeles`, `Europe/Berlin` and `Asia/Tokyo`. This crate is the table between
+//! the two, taken from the Unicode CLDR, and a lookup.
 //!
 //! ```
 //! assert_eq!(windows_zones::iana("Pacific Standard Time"), Some("America/Los_Angeles"));
+//! assert_eq!(windows_zones::iana("W. Europe Standard Time"), Some("Europe/Berlin"));
 //! assert_eq!(windows_zones::iana("Europe/Paris"), None);
 //! ```
 //!
+//! # Where Windows names turn up
+//!
+//! - An iCalendar invitation from Outlook or Exchange: `DTSTART;TZID=W. Europe Standard Time:...`,
+//!   often with a `VTIMEZONE` that only gives rules, not an IANA name.
+//! - Microsoft Graph's calendar API: an event's `start.timeZone`, and the mailbox's
+//!   `timeZone` setting.
+//! - Exchange Web Services, and `TimeZoneInfo.Id` in .NET on Windows.
+//! - The registry, under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Time Zones`.
+//!
+//! # Which IANA zone
+//!
+//! One Windows zone can cover several IANA zones: `W. Europe Standard Time` is Berlin,
+//! Amsterdam, Rome, Stockholm and more. CLDR names one of them as the representative, in its
+//! `territory="001"` row, and that is the zone this crate gives. All of them share the Windows
+//! zone's rules, so the representative tells the right time; it is not a statement of where the
+//! person is.
+//!
+//! # Matching
+//!
+//! [`iana`] matches the name exactly, as Windows writes it, case included. It does not strip the
+//! prefixes some producers add (`tzone://Microsoft/`, `/Microsoft/`) and does not read display
+//! names such as `(UTC-08:00) Pacific Time (US & Canada)`; trim those first. For a lookup that
+//! ignores case, search [`WINDOWS_ZONES`] directly (its documentation has an example).
+//!
+//! # With a time zone library
+//!
+//! The IANA name is what a time zone library takes, for example `jiff`:
+//!
+//! ```ignore
+//! let tz = jiff::tz::TimeZone::get(windows_zones::iana("Tokyo Standard Time").unwrap())?;
+//! ```
+//!
+//! # Data
+//!
+//! The table is generated from CLDR's `common/supplemental/windowsZones.xml` by
+//! `scripts/generate.py` in the repository; [`CLDR_COMMIT`] and [`CLDR_DATE`] say which CLDR
+//! commit. When CLDR changes the file, a new release follows.
+//!
 //! CLDR data is Copyright Unicode, Inc., used under the Unicode License v3.
+//!
+//! # `no_std`
+//!
+//! The crate is `no_std`, allocates nothing and has no dependencies.
 
 #![no_std]
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 mod table;
 
-pub use table::{CLDR_COMMIT, WINDOWS_ZONES};
+pub use table::{CLDR_COMMIT, CLDR_DATE, WINDOWS_ZONES};
 
-/// The IANA name of the Windows zone `windows_name`, matched exactly as Windows writes it (case
-/// matters); `None` for a name that is not a Windows zone.
+/// The IANA name of the Windows zone `windows_name`, or `None` if `windows_name` is not one.
+///
+/// The name is matched exactly, as Windows writes it: case matters, and surrounding whitespace or
+/// a `tzone://Microsoft/` prefix is not removed. A binary search over [`WINDOWS_ZONES`].
+///
+/// ```
+/// assert_eq!(windows_zones::iana("Tokyo Standard Time"), Some("Asia/Tokyo"));
+/// assert_eq!(windows_zones::iana("UTC"), Some("Etc/UTC"));
+///
+/// // Not Windows names.
+/// assert_eq!(windows_zones::iana("tokyo standard time"), None);
+/// assert_eq!(windows_zones::iana("Asia/Tokyo"), None);
+/// ```
 #[must_use]
 pub fn iana(windows_name: &str) -> Option<&'static str> {
     WINDOWS_ZONES
@@ -54,5 +110,19 @@ mod tests {
         }
         assert_eq!(iana("Mars Standard Time"), None);
         assert_eq!(iana("pacific standard time"), None);
+    }
+
+    #[test]
+    fn every_row_is_found_by_the_lookup() {
+        for (windows, want) in WINDOWS_ZONES {
+            assert_eq!(iana(windows), Some(*want), "{}", windows);
+        }
+    }
+
+    #[test]
+    fn the_cldr_stamp_is_a_commit_and_a_date() {
+        assert_eq!(CLDR_COMMIT.len(), 40);
+        assert!(CLDR_COMMIT.bytes().all(|b| b.is_ascii_hexdigit()));
+        assert_eq!(CLDR_DATE.len(), 10);
     }
 }

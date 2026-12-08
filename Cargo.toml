@@ -1,12 +1,13 @@
 [package]
 name = "windows-zones"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.56"
 description = "Windows time zone names, as Outlook, Exchange and Microsoft Graph write them, to IANA names: CLDR's territory-001 table, no_std, no dependencies."
 license = "(MIT OR Apache-2.0) AND Unicode-3.0"
 repository = "https://github.com/Bardo-DE/windows-zones"
+documentation = "https://docs.rs/windows-zones"
 readme = "README.md"
 keywords = ["timezone", "windows", "iana", "cldr", "outlook"]
 categories = ["date-and-time", "no-std", "localization"]
-include = ["src/**", "LICENSE-*", "README.md", "Cargo.toml"]
+include = ["src/**", "LICENSE-*", "README.md", "CHANGELOG.md", "Cargo.toml"]

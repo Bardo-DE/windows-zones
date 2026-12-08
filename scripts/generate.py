@@ -62,11 +62,32 @@ def render(table: list[tuple[str, str]], sha: str, date: str) -> str:
         "//",
         "// CLDR data is Copyright Unicode, Inc., used under the Unicode License v3 (LICENSE-UNICODE).",
         "",
-        "/// `(Windows name, IANA name)`, sorted by the Windows name in byte order for a binary search.",
+        "/// Every Windows zone and its IANA zone, as `(Windows name, IANA name)` pairs.",
+        "///",
+        "/// One row per Windows zone: CLDR's `territory=\"001\"` mapping. Sorted by the Windows name",
+        "/// in byte order, which [`iana`](crate::iana) relies on for its binary search.",
+        "///",
+        "/// ```",
+        "/// let (windows, iana) = windows_zones::WINDOWS_ZONES",
+        "///     .iter()",
+        "///     .find(|(windows, _)| windows.eq_ignore_ascii_case(\"tokyo standard time\"))",
+        "///     .unwrap();",
+        "/// assert_eq!((*windows, *iana), (\"Tokyo Standard Time\", \"Asia/Tokyo\"));",
+        "/// ```",
         "pub const WINDOWS_ZONES: &[(&str, &str)] = &[",
     ]
     lines += [f'    ("{windows}", "{iana}"),' for windows, iana in table]
-    lines += ["];", "", "/// The CLDR commit the table was generated from.", f'pub const CLDR_COMMIT: &str = "{sha}";', ""]
+    lines += [
+        "];",
+        "",
+        "/// The `unicode-org/cldr` commit the table was generated from: the last one that changed",
+        "/// `common/supplemental/windowsZones.xml` when this release was made.",
+        f'pub const CLDR_COMMIT: &str = "{sha}";',
+        "",
+        "/// The date of [`CLDR_COMMIT`], as `YYYY-MM-DD`.",
+        f'pub const CLDR_DATE: &str = "{date}";',
+        "",
+    ]
     return "\n".join(lines)
 
 
